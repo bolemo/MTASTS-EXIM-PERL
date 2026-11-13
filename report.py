@@ -380,20 +380,23 @@ def parse_exim_errors(lines):
             f_mxip   = error_match.group('mxip'+alt)
             f_lip    = error_match.group('lip'+alt)
             f_error  = error_match.group('error'+alt)
-        policy_error_match = re.match(policy_error_re, curline)
-        if not error_match and policy_error_match:
+        else:
+            policy_error_match = re.match(policy_error_re, curline)
+            if not policy_error_match:
+                warn(f'Failed to match error line against "{error_re}":\n{curline}')
+                continue
             f_mxhost = policy_error_match.group('mxhost')
             f_mxip   = policy_error_match.group('mxip')
             f_lip    = policy_error_match.group('lip')
             f_error  = policy_error_match.group('error')
-        if not error_match and not policy_error_match:
-            warn(f'Failed to match error line against "{error_re}":\n{curline}')
-            continue
         if f_lip is None:
             if args.sending_mta_ip:
                 f_lip = args.sending_mta_ip
             else:
-                warn(f'sending-mta-ip not found in log line and --sending-mta-ip not set, using empty string:\n{curline}')
+                warn(
+                    f'sending-mta-ip not found in log line and --sending-mta-ip not set, '
+                    f'using empty string:\n{curline}'
+                )
                 f_lip = ''
         result_type, reason = exim_error2tlsrpt_error(f_error)
         if result_type is None:
