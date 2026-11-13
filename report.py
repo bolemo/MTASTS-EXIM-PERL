@@ -335,6 +335,7 @@ def exim_error2tlsrpt_error(error):
         'Connection timed out',
         'Connection refused',
         'Remote host closed connection in response to initial connection',
+        'Remote host closed connection in response to pipelined end of data',
         'Malformed SMTP reply in response to',
     ]
     for ign in ignored:
