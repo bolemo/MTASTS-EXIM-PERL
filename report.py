@@ -193,7 +193,10 @@ class TLSRPT:
                     "policy": policy,
                     "summary": {
                         "total-successful-session-count": self._deliveries,
-                        "total-failure-session-count": len(self._failure_details),
+                        # number of failed sessions (RFC 8460, section 4.2.2), not of failure-details entries
+                        "total-failure-session-count": sum(
+                            detail['failed-session-count'] for detail in self._failure_details
+                        ),
                     },
                 },
             ],
