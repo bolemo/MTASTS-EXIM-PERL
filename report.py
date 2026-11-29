@@ -482,7 +482,7 @@ def send_mail(rua_addresses, report, fake=False):
     report_gz = gzip.compress(report_json.encode())
     filename = (
         f'{args.org_domain}!{cur_domain}!{int(starttime.timestamp())}!'
-        f'{int(endtime.timestamp())}!001.json.gz'
+        f'{int(endtime.timestamp())}!{unique_id}.json.gz'
     )
     mime_report = email.mime.application.MIMEApplication(report_gz, _subtype='tlsrpt+gzip')
     mime_report.add_header('content-disposition', 'attachment', filename=filename)
@@ -694,6 +694,9 @@ DEFAULT_LMDB = '/var/spool/exim4/lmdb2/'
 DEFAULT_ORG_DOMAIN = 'invalid'
 DEFAULT_CONTACT = 'smtp-tls-reports@invalid'
 DEFAULT_ANALYSIS_ID = socket.gethostname()
+# unique-id of the report filename (RFC 8460, section 5.1): tells apart the reports
+# of several Sending MTAs for the same Policy Domain; 1*(ALPHA / DIGIT)
+DEFAULT_UNIQUE_ID = re.sub('[^A-Za-z0-9]', '', socket.gethostname().split('.')[0]) or '001'
 yesterday = datetime.date.today() - datetime.timedelta(days=1)
 default_only_domains = []
 default_ignore_domains = []
@@ -708,6 +711,7 @@ parser.add_argument('--contact',    type=str, help='contact info in reports',   
 parser.add_argument('--date',       type=str, help='ISO date of report (def: yesterday)', default=str(yesterday))
 parser.add_argument('--bcc',        type=str, help='BCC for send mails, comma seperated')
 parser.add_argument('--sending-mta-ip', type=str, help='fallback sending MTA IP if I=[...] not found in log lines', default=None)
+parser.add_argument('--unique-id',  type=str, help=f'unique-id of the report filename, letters and digits only (def: short hostname, {DEFAULT_UNIQUE_ID})', default=DEFAULT_UNIQUE_ID)
 parser.add_argument('--only-domains',   type=str, help='only handle these domains, comma seperated', default=','.join(default_only_domains))
 parser.add_argument('--ignore-domains', type=str, help='ignore these domains, comma seperated',      default=','.join(default_ignore_domains))
 parser.add_argument('--ignore-recipients', type=str, help='ignore rua recipients, comma seperated',      default=','.join(default_ignore_recipients))
@@ -725,6 +729,10 @@ if REDIS_AVAILABLE:
     parser.add_argument('--analysis-id',   type=str, help=f'id for storing, default: hostname ({DEFAULT_ANALYSIS_ID})', default=DEFAULT_ANALYSIS_ID)
 # pylint: enable=line-too-long
 args = parser.parse_args()
+if not re.fullmatch('[A-Za-z0-9]+', args.unique_id):
+    warn(f'--unique-id must be letters and digits only (RFC 8460, section 5.1): {args.unique_id}')
+    sys.exit(1)
+unique_id = args.unique_id
 redis_servers = []
 if REDIS_AVAILABLE and args.redis_servers:
     redis_servers = args.redis_servers.split('/')
