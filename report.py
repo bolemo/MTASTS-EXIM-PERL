@@ -96,8 +96,30 @@ class TLSRPT:
             setattr(result, member.name, getattr(self, member.name))
         # combine the list of logs
         result._logs = self._logs + other._logs
-        # leave other protected members on their initial state
+        # combine the results of _parse_logs() too: objects loaded from redis
+        # (--send-analysis) have no logs, only these
+        result._deliveries = self._deliveries + other._deliveries
+        result._errors = self._errors + other._errors
+        result._failure_details = self._merge_failure_details(
+            self._failure_details + other._failure_details
+        )
         return result
+
+    @staticmethod
+    def _merge_failure_details(details):
+        '''
+        merge failure-details entries that only differ by their failed-session-count
+        '''
+        merged = {}
+        for detail in details:
+            key = tuple(sorted(
+                (name, value) for name, value in detail.items() if name != 'failed-session-count'
+            ))
+            if key in merged:
+                merged[key]['failed-session-count'] += detail['failed-session-count']
+            else:
+                merged[key] = dict(detail)
+        return list(merged.values())
 
     def _parse_logs(self, ignore_from, ignore_to):
         for entry in self._logs:
