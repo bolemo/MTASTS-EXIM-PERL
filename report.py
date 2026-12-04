@@ -112,13 +112,17 @@ class TLSRPT:
         '''
         merged = {}
         for detail in details:
-            key = tuple(sorted(
-                (name, value) for name, value in detail.items() if name != 'failed-session-count'
-            ))
-            if key in merged:
-                merged[key]['failed-session-count'] += detail['failed-session-count']
+            merge_key = tuple(
+                sorted(
+                    (name, value)
+                    for name, value in detail.items()
+                    if name != 'failed-session-count'
+                )
+            )
+            if merge_key in merged:
+                merged[merge_key]['failed-session-count'] += detail['failed-session-count']
             else:
-                merged[key] = dict(detail)
+                merged[merge_key] = dict(detail)
         return list(merged.values())
 
     def _parse_logs(self, ignore_from, ignore_to):
@@ -193,9 +197,11 @@ class TLSRPT:
                     "policy": policy,
                     "summary": {
                         "total-successful-session-count": self._deliveries,
-                        # number of failed sessions (RFC 8460, section 4.2.2), not of failure-details entries
+                        # number of failed sessions (RFC 8460, section 4.2.2),
+                        # not of failure-details entries
                         "total-failure-session-count": sum(
-                            detail['failed-session-count'] for detail in self._failure_details
+                            detail['failed-session-count']
+                            for detail in self._failure_details
                         ),
                     },
                 },
